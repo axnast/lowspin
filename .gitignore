@@ -1,5 +1,6 @@
 *.apk
 *.aab
+*.ipa
 build/
 .gradle/
 .idea/
