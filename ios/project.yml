@@ -13,11 +13,7 @@ targets:
     sources:
       - path: Lowspin
         excludes:
-          - Resources
           - Widgets
-    resources:
-      - path: Lowspin/Resources/Assets.xcassets
-      - path: Lowspin/Resources/PrivacyInfo.xcprivacy
     dependencies:
       - target: LowspinWidget
         embed: true
