@@ -1,0 +1,53 @@
+name: Build unsigned device IPA
+
+# Produces an arm64 iOS .app packaged as an .ipa without any signing assets.
+# The result is NOT directly installable — it must be signed with an Apple ID
+# (sideload) or with a Developer Program certificate (TestFlight/App Store).
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate --spec project.yml
+
+      - name: Archive for iOS device (unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project Lowspin.xcodeproj \
+            -scheme Lowspin \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/Lowspin.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            archive
+
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/Lowspin.xcarchive/Products/Applications/Lowspin.app build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../Lowspin-unsigned.ipa Payload
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lowspin-unsigned-device
+          path: ios/build/Lowspin-unsigned.ipa
+          if-no-files-found: error
